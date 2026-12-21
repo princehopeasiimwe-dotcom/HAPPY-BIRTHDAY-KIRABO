@@ -1,0 +1,12 @@
+{
+  "name": "Kirabo's Reading Corner",
+  "short_name": "Reading Corner",
+  "description": "A little world of stories, created especially for Kirabo.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fff7fa",
+  "theme_color": "#fff7fa",
+  "icons": [
+    { "src": "/rose.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
