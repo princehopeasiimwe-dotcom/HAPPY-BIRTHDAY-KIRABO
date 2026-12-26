@@ -4,9 +4,10 @@ import {
   BookHeart, BookOpen, Bookmark, Search, Home, Library, NotebookPen, Quote,
   Target, Heart, LogOut, Menu, X, ChevronRight, ChevronLeft, Sparkles,
   Flower2, Clock3, Plus, Trash2, Save, LockKeyhole, Mail, Eye, EyeOff,
-  ArrowLeft, Check, Settings, Feather, Headphones, Moon, Sun, BookMarked
+  ArrowLeft, Check, Settings, Images, Feather, Headphones, Moon, Sun, BookMarked
 } from "lucide-react";
 import { SHELF } from "./shelf.js";
+import { PROFILE, GALLERY } from "./photos.js";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -286,19 +287,20 @@ function App() {
     { id:"home", label:"Home", icon:Home }, { id:"discover", label:"Discover books", icon:Search },
     { id:"library", label:"My bookshelf", icon:Library }, { id:"journal", label:"Reading journal", icon:NotebookPen },
     { id:"quotes", label:"Favourite quotes", icon:Quote }, { id:"goals", label:"Reading goals", icon:Target },
+    { id:"gallery", label:"Gallery", icon:Images },
     { id:"surprise", label:"A little surprise", icon:Heart }
   ];
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
-      <div className="brand"><div className="brand-mark"><BookHeart size={22}/></div><div><strong>Kirabo's</strong><span>reading corner</span></div><button className="close-menu" onClick={() => setMobileMenu(false)}><X/></button></div>
+      <div className="brand"><div className="brand-mark">{PROFILE ? <img src={PROFILE} alt="Kirabo"/> : <BookHeart size={22}/>}</div><div><strong>Kirabo's</strong><span>reading corner</span></div><button className="close-menu" onClick={() => setMobileMenu(false)}><X/></button></div>
       <div className="side-note"><span>✿</span><p>A little world of stories, made just for you.</p></div>
       <nav>{nav.map(item => <button key={item.id} className={`nav-link ${active === item.id || (active === "reader" && item.id === "discover") ? "active" : ""}`} onClick={() => {setActive(item.id);setSelectedBook(null);setMobileMenu(false);}}><item.icon size={18}/><span>{item.label}</span></button>)}</nav>
       <div className="sidebar-bottom"><div className="mini-flower">♡</div><p>Take your time.<br/>Enjoy every chapter.</p>{!DEMO && <button onClick={signOut} className="logout"><LogOut size={16}/> Sign out</button>}</div>
     </aside>
     {mobileMenu && <button className="mobile-scrim" onClick={() => setMobileMenu(false)} aria-label="Close menu"/>}
     <main className="main-area">
-      <header className="topbar"><button className="menu-button" onClick={() => setMobileMenu(true)}><Menu/></button><div className="breadcrumb">Your personal library <span>/</span> <b>{nav.find(n => n.id === active)?.label || "Now reading"}</b></div><div className="top-actions"><span className="today">{new Date().toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})}</span><div className="avatar">K</div></div></header>
+      <header className="topbar"><button className="menu-button" onClick={() => setMobileMenu(true)}><Menu/></button>{PROFILE && <img className="top-photo" src={PROFILE} alt="Kirabo"/>}<div className="breadcrumb">Your personal library <span>/</span> <b>{nav.find(n => n.id === active)?.label || "Now reading"}</b></div><div className="top-actions"><span className="today">{new Date().toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})}</span><div className="avatar">K</div></div></header>
       {notice && <button className="toast" onClick={() => setNotice("")}><Check size={15}/>{notice}<X size={14}/></button>}
       {active === "home" && <HomePage books={SHELF} progress={progress} journal={journal} quotes={quotes} goal={goal} onDiscover={() => setActive("discover")} onOpen={openBook} onSurprise={() => setActive("surprise")}/>}
       {active === "discover" && <DiscoverPage books={filteredBooks} search={search} setSearch={searchShelf} genre={genre} setGenre={chooseGenre} loading={loadingBooks} error={bookError} onSearch={() => fetchBooks(search)} onOpen={openBook} onBookmark={addBookmark}/>}
@@ -307,6 +309,7 @@ function App() {
       {active === "journal" && <JournalPage entries={journal} draft={journalDraft} setDraft={setJournalDraft} onSave={saveJournal} onDelete={id => deleteRow("journal_entries",id,setJournal,journal)} onEdit={entry => {setJournalDraft({title:entry.title,novel_title:entry.novel_title,body:entry.body,mood:entry.mood});setEditingJournal(entry.id);window.scrollTo({top:0,behavior:"smooth"});}} editing={!!editingJournal} onCancel={() => {setEditingJournal(null);setJournalDraft({title:"",novel_title:"",body:"",mood:"Thoughtful"});}}/>}
       {active === "quotes" && <QuotesPage quotes={quotes} draft={quoteDraft} setDraft={setQuoteDraft} onSave={saveQuote} onDelete={id => deleteRow("saved_quotes",id,setQuotes,quotes)}/>}
       {active === "goals" && <GoalsPage goal={goal} setGoal={saveGoal} progress={progress} journal={journal} quotes={quotes}/>}
+      {active === "gallery" && <GalleryPage/>}
       {active === "surprise" && <SurprisePage/>}
       <footer className="footer">Made with <Heart size={12} fill="currentColor"/> for Kirabo Patience Evans <span>·</span> A little world of stories</footer>
     </main>
@@ -362,6 +365,14 @@ function GoalsPage({goal,setGoal,progress,journal,quotes}) {
   const completed=progress.filter(p=>p.progress_percent>=95).length;
   const percent=Math.min(100,Math.round(completed/Math.max(1,goal)*100));
   return <div className="page-content"><SectionHeading eyebrow="A GENTLE LITTLE CHALLENGE" title="My reading goals" description="No pressure, no rush. Just a little encouragement to make time for stories."/><div className="goal-hero"><div className="goal-copy"><div className="eyebrow">YOUR {new Date().getFullYear()} READING INTENTION</div><h2>{completed} <span>of</span> {goal} books</h2><p>Every page counts. Celebrate the little steps.</p><label>Books you'd love to read this year</label><div className="goal-edit"><input type="number" min="1" max="365" value={goal} onChange={e=>setGoal(e.target.value)}/><span>books</span></div></div><div className="goal-ring" style={{"--progress":`${percent*3.6}deg`}}><div><strong>{percent}%</strong><span>of your goal</span></div></div></div><div className="stats-grid goal-stats"><Stat icon={BookOpen} label="Books nearly finished" value={completed}/><Stat icon={NotebookPen} label="Journal reflections" value={journal.length}/><Stat icon={Quote} label="Quotes collected" value={quotes.length}/><Stat icon={Heart} label="Reading progress records" value={progress.length}/></div><div className="soft-panel encouragement"><Sparkles/><div><h3>A gentle reminder</h3><p>Reading isn't a race. A chapter on a busy day, a whole book on a quiet weekend — it all belongs to your story.</p></div></div></div>;
+}
+function GalleryPage() {
+  const [open, setOpen] = useState(null);
+  return <div className="page-content"><SectionHeading eyebrow="LITTLE MOMENTS" title="Gallery" description="Some favourite pictures of you."/>
+    {GALLERY.length ? <div className="gallery-grid">{GALLERY.map((src, i) => <button key={src} onClick={() => setOpen(src)}><img src={src} alt={`Kirabo, photo ${i + 1}`} loading="lazy"/></button>)}</div>
+      : <div className="empty-state"><Images size={30}/><h3>Pictures coming soon</h3></div>}
+    {open && <button className="photo-viewer" onClick={() => setOpen(null)} aria-label="Close photo"><img src={open} alt="Kirabo"/><X className="photo-close"/></button>}
+  </div>;
 }
 function SurprisePage() {
   return <div className="page-content surprise-page"><div className="surprise-card"><div className="surprise-flowers">✿ &nbsp; ❀ &nbsp; ✿</div><div className="eyebrow">A LITTLE SURPRISE, JUST FOR YOU</div><h1>Dear Kirabo,<br/><em>this little corner is yours.</em></h1><div className="surprise-divider">♡</div><p className="letter-text">{BIRTHDAY_LETTER}</p><div className="surprise-signoff">With love, <span>♡</span></div><div className="surprise-bottom">✧ &nbsp; May your next chapter be beautiful. &nbsp; ✧</div></div></div>;
