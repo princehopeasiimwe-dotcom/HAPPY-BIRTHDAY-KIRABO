@@ -18,7 +18,7 @@ create table if not exists private.allowed_readers (
 
 -- IMPORTANT: Replace this value before running the SQL.
 insert into private.allowed_readers(email)
-values ('REPLACE-WITH-KIRABO-EMAIL@example.com')
+values ('princehopeasiimwe@gmail.com')
 on conflict (email) do nothing;
 
 create or replace function public.is_kirabo_allowed()

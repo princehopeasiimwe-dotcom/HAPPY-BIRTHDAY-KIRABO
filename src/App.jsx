@@ -40,9 +40,12 @@ function useLocalStore(key, initial) {
 const authorOf = b => b.authors?.map(a => a.name).join(", ") || b.author || "Unknown author";
 const coverOf = b => b.cover || b.cover_url || (b.cover_id ? `https://covers.openlibrary.org/b/id/${b.cover_id}-L.jpg` : "");
 const summaryOf = b => b.summary || b.description || "A story waiting to be discovered. Open the book to explore its details.";
-const getPlainTextUrl = b => {
-  const formats = b.formats || {};
-  return formats["text/plain; charset=utf-8"] || formats["text/plain"] || formats["text/plain; charset=us-ascii"] || "";
+// The three built-in classics, mapped to their Project Gutenberg book numbers.
+const SAMPLE_IDS = { "demo-1":"1342", "demo-2":"1260", "demo-3":"2641" };
+// Works from the ID alone, so bookmarks and "Continue reading" open too.
+const getTextUrl = b => {
+  const id = SAMPLE_IDS[b.id] || String(b.id);
+  return /^\d+$/.test(id) ? `/api/book?id=${id}` : "";
 };
 
 function App() {
@@ -188,7 +191,7 @@ function App() {
       const { data } = await supabase.from("reading_progress").select("*").eq("owner_id", session.user.id).eq("novel_id", String(book.id)).maybeSingle();
       if (data) setProgress(prev => [data, ...prev.filter(p => p.novel_id !== String(book.id))]);
     }
-    const url = getPlainTextUrl(book);
+    const url = getTextUrl(book);
     if (url) {
       setLoadingText(true);
       try {
@@ -313,7 +316,7 @@ function DiscoverPage({books,allBooks,search,setSearch,genre,setGenre,loading,er
 }
 function ReaderPage({book,text,loading,error,progress,onBack,onBookmark,dark,setDark,fontSize,setFontSize,onScroll}) {
   const cover=coverOf(book);
-  return <div className={`page-content reader-page ${dark?"reader-dark":""}`}><div className="reader-toolbar"><button className="back-link" onClick={onBack}><ArrowLeft size={16}/> Back to stories</button><div className="reader-tools"><button onClick={()=>setFontSize(v=>Math.max(14,v-1))}>A−</button><span>{fontSize}</span><button onClick={()=>setFontSize(v=>Math.min(26,v+1))}>A+</button><button onClick={()=>setDark(!dark)} title="Toggle reading theme">{dark?<Sun size={17}/>:<Moon size={17}/>}</button><button onClick={onBookmark}><Heart size={17}/></button></div></div><div className="reader-book-heading">{cover&&<img src={cover} alt=""/>}<div><div className="eyebrow">A LITTLE TIME WITH A STORY</div><h1>{book.title}</h1><p>by {authorOf(book)}</p><div className="progress-line"><span style={{width:`${progress}%`}}/></div><small>{progress}% read</small></div></div><div className="reader-paper" onScroll={onScroll}><div className="reader-paper-inner">{loading?<div className="empty-state">Preparing your reading pages...</div>:text?<><div className="reader-source">A PUBLIC-DOMAIN TEXT EDITION</div><h2>{book.title}</h2><p className="reader-byline">by {authorOf(book)}</p><div className="reader-text" style={{fontSize}}>{text.replace(/\r/g,"").split(/\n{2,}/).filter(p=>p.trim()).slice(0,1200).map((p,i)=><p key={i}>{p.trim()}</p>)}</div><div className="reader-end">✿ &nbsp; You reached the end of the available text &nbsp; ✿</div></>:<div className="reader-unavailable"><BookOpen size={34}/><h3>This story is in the catalogue</h3><p>{error}</p><p>Try another title with an available plain-text edition, or explore the source edition from its catalogue record.</p></div>}</div></div><p className="reader-rights">Please check each book's rights statement and source terms. This reader displays available public-domain text editions only.</p></div>;
+  return <div className={`page-content reader-page ${dark?"reader-dark":""}`}><div className="reader-toolbar"><button className="back-link" onClick={onBack}><ArrowLeft size={16}/> Back to stories</button><div className="reader-tools"><button onClick={()=>setFontSize(v=>Math.max(14,v-1))}>A−</button><span>{fontSize}</span><button onClick={()=>setFontSize(v=>Math.min(26,v+1))}>A+</button><button onClick={()=>setDark(!dark)} title="Toggle reading theme">{dark?<Sun size={17}/>:<Moon size={17}/>}</button><button onClick={onBookmark}><Heart size={17}/></button></div></div><div className="reader-book-heading">{cover&&<img src={cover} alt=""/>}<div><div className="eyebrow">A LITTLE TIME WITH A STORY</div><h1>{book.title}</h1><p>by {authorOf(book)}</p><div className="progress-line"><span style={{width:`${progress}%`}}/></div><small>{progress}% read</small></div></div><div className="reader-paper" onScroll={onScroll}><div className="reader-paper-inner">{loading?<div className="empty-state">Preparing your reading pages...</div>:text?<><div className="reader-source">A PUBLIC-DOMAIN TEXT EDITION</div><h2>{book.title}</h2><p className="reader-byline">by {authorOf(book)}</p><div className="reader-text" style={{fontSize}}>{text.replace(/\r/g,"").split(/\n{2,}/).filter(p=>p.trim()).map((p,i)=><p key={i}>{p.trim()}</p>)}</div><div className="reader-end">✿ &nbsp; You reached the end of the available text &nbsp; ✿</div></>:<div className="reader-unavailable"><BookOpen size={34}/><h3>This story is in the catalogue</h3><p>{error}</p><p>Try another title with an available plain-text edition, or explore the source edition from its catalogue record.</p></div>}</div></div><p className="reader-rights">Please check each book's rights statement and source terms. This reader displays available public-domain text editions only.</p></div>;
 }
 function LibraryPage({bookmarks,progress,onOpen,onRemove,onDiscover}) {
   const items=bookmarks.map(b=>({...b,id:b.novel_id,title:b.novel_title,cover:b.cover_url,authors:[{name:b.author}]}));
